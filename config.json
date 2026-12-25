@@ -1,14 +1,15 @@
 {
- "guild_id": "PUT_SERVER_ID_HERE",
+ "guild_id": "1104904145707745440",
  "beta_role_ids": [
-  "PUT_BETA_ROLE_ID_HERE"
+  "1104907212050153622"
  ],
- "names_channel_id": "PUT_NAMES_CHANNEL_ID_HERE",
+ "names_channel_id": "1271225604557246516",
  "salt": "secret_wars_beta",
  "always": [
   "dev",
   "darknessdxd",
-  "PUT_ZUZU_MC_NAME",
-  "PUT_CERALCHEF_MC_NAME"
+  "thecerealchef",
+  "potatoshinobi",
+  "zonatedsauce"
  ]
 }
