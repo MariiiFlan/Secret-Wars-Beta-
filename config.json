@@ -1,0 +1,14 @@
+{
+ "guild_id": "PUT_SERVER_ID_HERE",
+ "beta_role_ids": [
+  "PUT_BETA_ROLE_ID_HERE"
+ ],
+ "names_channel_id": "PUT_NAMES_CHANNEL_ID_HERE",
+ "salt": "secret_wars_beta",
+ "always": [
+  "dev",
+  "darknessdxd",
+  "PUT_ZUZU_MC_NAME",
+  "PUT_CERALCHEF_MC_NAME"
+ ]
+}

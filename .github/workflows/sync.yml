@@ -1,0 +1,24 @@
+name: beta list
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python sync.py
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+      - run: |
+          git config user.name "beta list"
+          git config user.email "beta-list@users.noreply.github.com"
+          date -u +%Y-%m > month.txt
+          git add list.json month.txt
+          git diff --cached --quiet || (git commit -m "update" && git push)
