@@ -7,7 +7,6 @@
  "salt": "secret_wars_beta",
  "always": [
   "dev",
-  "darknessdxd",
   "thecerealchef",
   "potatoshinobi",
   "zonatedsauce"
