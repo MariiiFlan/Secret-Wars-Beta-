@@ -1,0 +1,32 @@
+name: delete messages
+on:
+  workflow_dispatch:
+    inputs:
+      user:
+        description: Username or user ID
+        required: true
+        type: string
+      day:
+        description: Day as YYYY-MM-DD, blank for today
+        required: false
+        type: string
+      really_delete:
+        description: Really delete (off = preview)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python purge.py
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          TARGET_USER: ${{ inputs.user }}
+          TARGET_DAY: ${{ inputs.day }}
+          REALLY_DELETE: ${{ inputs.really_delete }}
