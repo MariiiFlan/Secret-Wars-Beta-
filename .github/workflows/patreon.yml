@@ -1,0 +1,26 @@
+name: patreon to discord
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Post for real (off = test in private-channel)
+        type: boolean
+        default: false
+      link:
+        description: Link to add to the test
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency: patreon
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 patreon_post.py
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          PATREON_TOKEN: ${{ secrets.PATREON_TOKEN }}
+          LIVE: ${{ inputs.live }}
+          TEST_LINK: ${{ inputs.link }}
