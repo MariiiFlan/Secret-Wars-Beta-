@@ -9,18 +9,15 @@ START = "2027-01-01T05:40:00+00:00"
 MAX_AGE_DAYS = 7
 MAX_TEXT = 3500
 BETA_WORD = "beta"
-PUBLIC = ("information", "new-announcements", "members")
-BETA = ("beta test", "announcements", "beta tester")
-TEST_CHANNEL = "private-channel"
+PUBLIC = ("1357748237452316714", "members")
+BETA = ("1270966008286412882", "beta tester")
+TEST_CHANNEL = "1105996014197944420"
 LIVE = os.environ.get("LIVE") == "true"
 TEST_LINK = os.environ.get("TEST_LINK", "").strip()
 
 
 def place(guild, where):
-    channels = discord(f"/guilds/{guild}/channels")
-    groups = {c["id"]: clean(c["name"]) for c in channels if c["type"] == 4}
-    channel = next(c["id"] for c in channels if clean(c["name"]) == where[1] and groups.get(c.get("parent_id")) == where[0])
-    return channel, next(r["id"] for r in discord(f"/guilds/{guild}/roles") if clean(r["name"]) == where[2])
+    return where[0], next(r["id"] for r in discord(f"/guilds/{guild}/roles") if clean(r["name"]) == where[1])
 
 
 def moment(post):
@@ -63,7 +60,7 @@ def run_live(posts, spots, tiers, beta, now):
 
 
 def run_test(guild, posts, spots, tiers, beta):
-    target = next(c["id"] for c in discord(f"/guilds/{guild}/channels") if clean(c["name"]) == TEST_CHANNEL)
+    target = TEST_CHANNEL
     usable = [p for p in posts if route(p, tiers, beta)]
     quiet = {"allowed_mentions": {"parse": []}}
     if usable:
