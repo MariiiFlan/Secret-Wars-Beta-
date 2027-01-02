@@ -9,7 +9,8 @@ from patreon_tools import clean, discord, patreon, same, to_text
 
 START = "2027-01-01T05:40:00+00:00"
 MAX_AGE_DAYS = 7
-MAX_TEXT = 3500
+MAX_TEXT = 1700
+BOT_ID = "1585918165416681484"
 BETA_WORD = "beta"
 PUBLIC = ("1357748237452316714", "members")
 BETA = ("1270966008286412882", "beta tester")
@@ -23,8 +24,12 @@ def place(guild, where):
     return where[0], next(r["id"] for r in discord(f"/guilds/{guild}/roles") if clean(r["name"]) == where[1])
 
 
+def when(stamp):
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+
+
 def moment(post):
-    return datetime.fromisoformat(post["published_at"].replace("Z", "+00:00"))
+    return when(post["published_at"])
 
 
 def route(post, tiers, beta):
@@ -43,43 +48,55 @@ def video_of(post):
     return found and found[1]
 
 
-def video_text(post, video):
-    lines = to_text(post["content"]).split("\n")
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(l for l in lines if video not in l)).strip()[:1800]
+def words_of(post, video=None):
+    text = re.sub(r"\[(https?://[^\]]+)\]\(https?://[^)]+\)", r"\1", to_text(post["content"]))
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(l for l in text.split("\n") if not video or video not in l)).strip()
 
 
 def message(post, spot, role, ping):
+    shown = post["is_public"] or spot == "beta"
+    video = video_of(post) if shown else None
+    text = words_of(post, video) if shown else ""
+    short = len(text) > MAX_TEXT
+    if short:
+        text = text[:MAX_TEXT].rsplit(None, 1)[0] + "..."
+    if video:
+        parts = [f"<@&{role}>", text, f"https://youtu.be/{video}"]
+        content = "\n".join(p for p in parts if p)
+    else:
+        link = link_of(post) if short or spot == "beta" or not text else ""
+        content = "\n\n".join(p for p in (f"<@&{role}>", text or post["title"] or "New post", link) if p)
+    return {"content": content, "allowed_mentions": {"roles": [role] if ping else [], "parse": []}}
+
+
+def already_up(post, spot, role, sent):
     video = video_of(post)
-    if video and (post["is_public"] or spot == "beta"):
-        parts = [f"<@&{role}>", video_text(post, video), f"https://youtu.be/{video}"]
-        return {"content": "\n".join(p for p in parts if p), "allowed_mentions": {"roles": [role] if ping else [], "parse": []}}
-    text = to_text(post["content"])[:MAX_TEXT] if post["is_public"] or spot == "beta" else ""
-    embed = {"title": (post["title"] or "New post")[:256], "url": link_of(post), "description": text, "color": 16345172}
-    return {"content": f"<@&{role}>", "embeds": [embed], "allowed_mentions": {"roles": [role] if ping else [], "parse": []}}
+    if video and any(video in m["content"] + json.dumps(m["embeds"]) for m in sent):
+        return True
+    mine = [when(m["timestamp"]) for m in sent if m["author"]["id"] == BOT_ID]
+    if mine and moment(post) < max(mine) - timedelta(minutes=1):
+        return True
+    near = [m for m in sent if when(m["timestamp"]) > moment(post) - timedelta(days=1)]
+    return not video and any(same(m["content"], message(post, spot, role, False)["content"]) for m in near)
 
 
 def run_live(posts, spots, tiers, beta, now):
     recent = {}
-    oldest = max(datetime.fromisoformat(START), now - timedelta(days=MAX_AGE_DAYS))
+    oldest = max(when(START), now - timedelta(days=MAX_AGE_DAYS))
     for p in posts:
-        if moment(p) < oldest:
-            continue
         spot = route(p, tiers, beta)
-        if not spot:
-            print("skipped, mixed tiers")
+        if moment(p) < oldest or not spot:
             continue
         channel, role = spots[spot]
-        if spot not in recent:
-            recent[spot] = discord(f"/channels/{channel}/messages?limit=100")
-        full = f"{p['title']}\n{to_text(p['content'])}"
-        video = video_of(p)
-        if video and any(video in m["content"] + json.dumps(m["embeds"]) for m in recent[spot]):
-            print("skipped, that video is already there")
-            continue
-        if any(link_of(p) in json.dumps(m["embeds"]) or same(m["content"], full) for m in recent[spot]):
-            continue
-        discord(f"/channels/{channel}/messages", message(p, spot, role, True))
-        print("posted to", spot)
+        try:
+            if spot not in recent:
+                recent[spot] = discord(f"/channels/{channel}/messages?limit=100")
+            if already_up(p, spot, role, recent[spot]):
+                continue
+            discord(f"/channels/{channel}/messages", message(p, spot, role, True))
+            print("posted to", spot)
+        except SystemExit as e:
+            print("could not post to", spot, "-", e)
 
 
 def run_test(guild, posts, spots, tiers, beta):
