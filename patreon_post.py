@@ -59,7 +59,7 @@ def message(post, spot, role, ping):
 
 
 def run_live(posts, spots, tiers, beta, now):
-    recent = {k: discord(f"/channels/{c}/messages?limit=100") for k, (c, _) in spots.items()}
+    recent = {}
     oldest = max(datetime.fromisoformat(START), now - timedelta(days=MAX_AGE_DAYS))
     for p in posts:
         if moment(p) < oldest:
@@ -68,6 +68,9 @@ def run_live(posts, spots, tiers, beta, now):
         if not spot:
             print("skipped, mixed tiers")
             continue
+        channel, role = spots[spot]
+        if spot not in recent:
+            recent[spot] = discord(f"/channels/{channel}/messages?limit=100")
         full = f"{p['title']}\n{to_text(p['content'])}"
         video = video_of(p)
         if video and any(video in m["content"] + json.dumps(m["embeds"]) for m in recent[spot]):
@@ -75,7 +78,6 @@ def run_live(posts, spots, tiers, beta, now):
             continue
         if any(link_of(p) in json.dumps(m["embeds"]) or same(m["content"], full) for m in recent[spot]):
             continue
-        channel, role = spots[spot]
         discord(f"/channels/{channel}/messages", message(p, spot, role, True))
         print("posted to", spot)
 
